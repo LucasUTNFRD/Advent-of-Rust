@@ -1,6 +1,6 @@
 // Day 01
 
-use std::{cmp::Reverse, collections::BinaryHeap};
+use itertools::Itertools;
 
 type Input = Vec<u16>;
 
@@ -9,44 +9,29 @@ pub fn parse(input: &str) -> Input {
 }
 
 const K: usize = 3;
+const ID_COUNT: usize = 1000;
+
+fn frequencies(input: &Input) -> impl Iterator<Item = (usize, usize)> {
+    let mut counts = [0; ID_COUNT];
+
+    input.iter().for_each(|id| counts[*id as usize] += 1);
+    counts
+        .into_iter()
+        .enumerate()
+        .skip(100) // nums go from 100..=999
+        .map(|(id, count)| (count, id))
+}
+
 pub fn part_1(input: &Input) -> usize {
-    let mut three_digit_freq_map = [0usize; 1000];
-    input
-        .iter()
-        .for_each(|&id| three_digit_freq_map[id as usize] += 1);
-
-    let mut min_heap: BinaryHeap<Reverse<(usize, usize)>> = BinaryHeap::with_capacity(K + 1);
-
-    for (id, &count) in three_digit_freq_map.iter().enumerate() {
-        min_heap.push(Reverse((count, id)));
-        if min_heap.len() > K {
-            min_heap.pop();
-        }
-    }
-
-    min_heap.iter().map(|Reverse((_, id))| id).product()
+    frequencies(input).k_largest(K).map(|(_, id)| id).product()
 }
 
 pub fn part_2(input: &Input) -> usize {
-    let mut three_digit_freq_map = [0usize; 1000];
-    input
-        .iter()
-        .for_each(|&id| three_digit_freq_map[id as usize] += 1);
-
-    let mut min_heap: BinaryHeap<(usize, usize)> = BinaryHeap::with_capacity(K + 1);
-
-    for (id, &count) in three_digit_freq_map
-        .iter()
-        .enumerate()
-        .filter(|(_id, count)| **count > 0)
-    {
-        min_heap.push((count, id));
-        if min_heap.len() > K {
-            min_heap.pop();
-        }
-    }
-
-    min_heap.iter().map(|(_, id)| id).product()
+    frequencies(input)
+        .filter(|&(count, _)| count > 0)
+        .k_smallest(K)
+        .map(|(_, id)| id)
+        .product()
 }
 
 #[cfg(test)]
